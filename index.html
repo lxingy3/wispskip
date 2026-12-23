@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#03182b">
+<meta name="description" content="Skim a lantern pond with a ghost who repeats your last shot. A pocket-sized trick-shot game with 15 ponds, daily puzzles and playable replays.">
+<meta property="og:title" content="Wispskip">
+<meta property="og:description" content="Set up your next shot with the ghost of your last one.">
+<meta property="og:image" content="https://lxingy3.github.io/wispskip/art/cover.webp">
+<title>Wispskip</title>
+<link rel="icon" href="art/logo.webp">
+<link rel="preload" href="art/cover.webp" as="image">
+<link rel="preload" href="art/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/game.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<main id="app">
+<section id="home" aria-label="Main menu">
+  <div id="title-scene"></div>
+  <canvas id="motes" aria-hidden="true"></canvas>
+  <div class="home-actions">
+    <button data-action="audio" class="round" aria-label="Mute sound"></button>
+    <button data-action="settings" class="round" aria-label="Settings" data-icon="gear"></button>
+  </div>
+  <div class="title-ui">
+    <h1><img src="art/logo.webp" alt="Wispskip" draggable="false" width="1448" height="1086"></h1>
+    <button class="gold" id="play" data-action="play" data-icon="play">Play</button>
+    <div class="routes">
+      <button data-icon="lotus" data-action="ponds">Ponds</button>
+      <button data-icon="calendar" data-action="daily">Daily</button>
+    </div>
+  </div>
+</section>
+<section id="game" aria-label="Game" hidden>
+  <div id="field">
+    <img id="pond" src="art/pond.webp" alt="" draggable="false">
+    <canvas id="scene" tabindex="0" aria-label="Aim on the pond. Tap a destination or pull back and release. Arrow keys adjust direction and power. Space launches." aria-describedby="hint"></canvas>
+  </div>
+  <header id="bar">
+    <div class="bar-left">
+      <button class="round" data-action="pause" data-icon="pause" aria-label="Pause"></button>
+      <span id="number"></span><h2 id="pond-name"></h2>
+    </div>
+    <div id="count" aria-label="Lotuses"><span id="petals" aria-hidden="true"></span><span id="lit"></span></div>
+    <div class="bar-right">
+      <span id="shots"></span>
+      <button class="round" data-action="undo" data-icon="undo" aria-label="Undo shot" title="Undo (Z)"></button>
+      <button class="round" data-action="restart" data-icon="restart" aria-label="Restart pond" title="Restart (R)"></button>
+      <button id="exit-film" data-action="exitFilm" hidden>Exit replay</button>
+    </div>
+  </header>
+  <div id="hint"></div>
+  <div id="feedback" aria-live="polite"></div>
+</section>
+<dialog id="sheet" aria-labelledby="panel-title"><div id="panel"></div></dialog>
+<div class="reader" id="announce" aria-live="polite"></div>
+<noscript>Enable JavaScript to play Wispskip.</noscript>
+</main>
+</body></html>
