@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node --test test/*.test.js",
-    "coverage": "node --experimental-test-coverage --test test/*.test.js"
+    "coverage": "node --experimental-test-coverage --test-coverage-include=src/*.js --test test/*.test.js"
   },
   "engines": { "node": ">=22.14" }
 }
