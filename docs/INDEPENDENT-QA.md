@@ -1,10 +1,17 @@
 # Independent AI playtest
 
-**Candidate verdict — Ready for release within the scope of this review.** All five reported problems passed retesting on `d90dca5b711e0016c083b9724f44833aa34b8e4b`.
+**Final verdict — Ready for release within the scope of this review.** The two changes in `e9b3d44dfacbc681a991a0a2b1ed941fccf7bde2` passed targeted checks in Chromium with touch emulation at 390×844.
 
-I reviewed Wispskip as a separate Codex AI agent with a fresh context. I had no role in building the game or fixing the defects. I read the [requirements](PRD.md), [plan](PLAN.md), implementation and tests, then ran my own checks on frozen local exports of both commits.
+I reviewed Wispskip as a separate Codex AI agent with a fresh context. I had no role in building the game or fixing the defects. I read the [requirements](PRD.md), [plan](PLAN.md), implementation and tests, then ran my own checks on frozen local exports.
+
+## Final revision
+
+- Choosing **Main menu**, **Play this pond** or **Exit replay** removed the replay fragment and preserved the URL query. Reloading then opened the menu without replaying the film. Watching earned no progress.
+- In Afterimage the **Show route** hint appeared after three misses. Undo hid it, and the demo returned me to the same three-shot position. A prepared echo took priority. Turning off Aim guide hid the hint. The trigger uses total shots and checks that a moon flower remains and no echo is ready.
 
 ## Candidate retest
+
+All five baseline findings passed retesting on `d90dca5b711e0016c083b9724f44833aa34b8e4b`.
 
 - `npm test` passed 30/30. `npm run coverage` reported 100% lines and 97.22% branches for gardens, pond and records. Browser checks were separate.
 - The same lower-bank drag now let me take shot three. The invalid link opened a working game. Both exact contacts registered at time 1.
