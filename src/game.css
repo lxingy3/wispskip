@@ -65,13 +65,13 @@ dialog[open]{animation:open .19s ease-out}
 #panel .pair{display:flex;gap:10px}
 .pair>button{flex:1;padding-inline:.4em}
 #panel small{font-size:15px;color:var(--mint)}
-#panel .stars{font-size:42px;margin-bottom:-7px}
+#panel>.stars{font-size:42px;margin-bottom:-7px}
 .stars{display:inline-flex;align-items:center;justify-content:center;gap:.02em;color:#47636a;line-height:1}
 .stars svg{width:1em;height:1em}
 .stars .on{color:#ffcf39;filter:drop-shadow(0 0 6px #ffb84a59)}
 #panel .stars svg:nth-child(2){margin-top:-.35em;width:1.2em;height:1.2em}
 #sheet.map{width:min(700px,94vw)}
-#ponds{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(6px,1.4vw,12px)}
+#ponds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,12px)}
 #ponds button{background:#062338cf;position:relative;padding:7px 3px;display:grid;gap:4px;border:1.5px solid #70babd;justify-items:center}
 #ponds button.selected{border-color:var(--gold);box-shadow:0 0 12px #ffd96742,inset 0 1px 8px #ffde8a33}
 #ponds .stars{font-size:16px;margin:0}
@@ -95,7 +95,7 @@ dialog[open]{animation:open .19s ease-out}
 @media(orientation:portrait){
   #home{--unit:min(2.27vw,1.14dvh)}
   #title-scene{bottom:auto;height:65%;background-size:cover;background-position:89% 55%;mask-image:linear-gradient(black 75%,transparent 99%)}
-  #home:before{content:"";position:absolute;inset:0;background:center bottom / auto 62% no-repeat url(../art/cover.webp)}
+  #home:before{content:"";position:absolute;inset:0;background:center bottom / auto 62% no-repeat url(../art/cover.webp);mask-image:linear-gradient(transparent 79%,black 96%)}
   #home:after{content:"";position:absolute;inset:42% 0 0;pointer-events:none;background:linear-gradient(transparent 0%,#031b2c 35%,#041e30db 80%,#05253377);z-index:0}
   #motes,.home-actions,.title-ui{z-index:1}
   .home-actions{right:4vw;gap:3vw}
@@ -129,8 +129,35 @@ dialog[open]{animation:open .19s ease-out}
   #ponds button{padding:4px}
   #ponds strong{font-size:18px}
   #ponds{gap:7px}
-  #panel .stars{font-size:32px}
+  #panel>.stars{font-size:32px}
   #hint{padding:3px 3vw}
+}
+@media(max-width:680px) and (orientation:landscape){
+  #bar{--round:32px;font-size:15px;padding:4px 8px 6px}
+  #bar>div{gap:5px}
+  #shots{padding:.25em .5em}
+  #ponds .caption{display:none}
+  #ponds .stars{font-size:12px}
+}
+@media(max-width:500px) and (orientation:landscape){
+  #count{top:39px;font-size:13px}
+  #bar #number{display:none}
+  #pond-name{font-size:14px}
+}
+@media(max-width:340px){
+  #panel{padding-inline:10px}
+  #ponds{gap:4px}
+  #ponds .stars{font-size:clamp(8px,3.5vw,11px)}
+  #bar{padding-inline:5px}
+  #bar .bar-left{gap:4px}
+  #shots{padding-inline:.35em}
+  #panel .pair{flex-wrap:wrap;gap:5px}
+  .pair>button{white-space:normal}
+}
+@media(max-width:285px){
+  #bar #pond-name{display:none}
+  #bar #number{display:inline}
+  #ponds{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .calm *{animation:none!important;transition:none!important}

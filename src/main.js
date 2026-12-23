@@ -1,6 +1,6 @@
-import {initial,at,clamp,dist,command,counted,won,stars,touch,sealReach,MAX_RANGE} from './pond.js';
+import {W,H,clamp,dist,command,counted,won,stars,touch,sealReach,MAX_RANGE} from './pond.js';
 import {gardens,dateKey,daily} from './gardens.js';
-import {Round,earned,nextPond,record,store,restore,gameKey,example,encode,decode} from './records.js';
+import {Round,earned,nextPond,record,store,restore,storageKey,gameKey,example,encode,decode} from './records.js';
 import {icon} from './icons.js';
 import {wake,sound,music,setAudio} from './sound.js';
 import {water,fireflies} from './water.js';
@@ -9,11 +9,13 @@ const $=s=>document.querySelector(s);
 const home=$('#home'),game=$('#game'),scene=$('#scene'),sheet=$('#sheet'),panel=$('#panel');
 const lake=water(scene),motes=fireflies($('#motes'));
 const undo=$('[data-action=undo]'),reset=$('[data-action=restart]'),speaker=$('[data-action=audio]');
-let storage;
-try{storage=window.localStorage}catch{}
+let storage,customMotion=false;
+try{
+  storage=window.localStorage;
+  customMotion=typeof JSON.parse(storage.getItem(storageKey))?.calm==='boolean';
+}catch{}
 const progress=restore(storage);
-if(!storage||!storage.getItem)storage=null;
-if(window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!storage?.length)progress.calm=true;
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!customMotion)progress.calm=true;
 let round,active,aim,drag,film,archive;
 let view='home',previous='',lastFrame=0,lastPaint=0,prompt='',feedbackUntil=0;
 let lastFinish=null,folder='home',keyAim,shotTime=0;
@@ -103,13 +105,16 @@ function setup(l){
 }
 function instruction(){
   const {level:l,state}=round;
-  if(film)return (film.demo?'Par route':'Replay')+' · '+(state.steps+1)+' / '+film.cmds.length;
+  if(film)return (film.demo?'Par route':'Replay')+' · '+Math.min(state.steps+1,film.cmds.length)+' / '+film.cmds.length;
   if(!progress.help)return 'Par '+l.par+'  ·  '+(progress.best[gameKey(l)]?'Best '+progress.best[gameKey(l)]:'Light every lotus');
   if(aim){
+    const launch=keyAim?'Space to launch':drag?'Release to launch':'Click to launch';
     const n=counted(aim.next.lit)-counted(state.lit);
-    if(won(l,aim.next))return 'Clear shot!  ·  '+(keyAim?'Space to launch':'Release to launch');
+    if(won(l,aim.next))return 'Clear shot!  ·  '+launch;
     if(l.seals.length&&l.seals.every(s=>touch(aim.path,s,sealReach)<=1))return 'Echo ready on the next shot';
-    if(n)return n+(n===1?' lotus':' lotuses')+' in reach  ·  '+(keyAim?'Space to launch':'Release to launch');
+    if(n)return n+(n===1?' lotus':' lotuses')+' in reach  ·  '+launch;
+    if(!keyAim&&!drag&&!l.seals.length)return 'Click to skip  ·  Drag back for more power';
+    if(keyAim||drag)
     return keyAim?'← → Turn    ↑ ↓ Power    Space to launch':'Pull farther for power  ·  Return to start to cancel';
   }
   const missing=l.flowers.some((f,i)=>f.moon&&!(state.lit&(1<<i)));
@@ -185,7 +190,7 @@ function leaveFilm(){
 }
 function filmOver(){
   showPanel('endfilm',film.demo?'Route complete':'Replay complete',
-    '<p>'+nameOf(round.level)+' · '+round.state.steps+' shots</p>'+
+    '<p>'+nameOf(round.level)+' · '+round.state.steps+(round.state.steps===1?' shot':' shots')+'</p>'+
     btn('exitFilm',archive?(lastFinish?'Results':'Resume pond'):'Play this pond','gold')+
     pair(btn('again','Watch again'),btn('home','Main menu')));
 }
@@ -231,7 +236,7 @@ function back(){
   }else if(view==='pause')hidePanel();
   else if(view==='endfilm')leaveFilm();
   else if(view==='win')homescreen();
-  else if(view==='game'){if(aim)dropAim();else pause()}
+  else if(view==='game'){if(keyAim||drag)dropAim();else pause()}
 }
 function choose(action,idx){
   wake();if(action!=='audio'&&action!=='undo')sound('press');
@@ -271,15 +276,19 @@ sheet.addEventListener('click',e=>{if(e.target===sheet)back()});
 
 const canAim=()=>view==='game'&&!active&&!film;
 const pos=e=>lake.pointer(e.clientX,e.clientY);
+function tapAim(p){
+  const from=round.state.pos;
+  const d=dist(p,from);
+  if(d<12||p.x<0||p.x>W||p.y<0||p.y>H)return null;
+  return round.calculate(command(Math.atan2(p.y-from.y,p.x-from.x),d));
+}
 function aimAt(p){
   const delta=dist(p,drag.start);
   const moved=dist({x:drag.x,y:drag.y},{x:drag.lastX,y:drag.lastY});
   if(moved>9)drag.pull=true;
   if(drag.pull&&moved<=9){aim=null;return}
-  const from=drag.pull?p:round.state.pos,to=drag.pull?drag.start:p;
-  const d=drag.pull?delta*4.55:dist(p,from);
-  if(d<12||(!drag.pull&&(p.x<0||p.x>1200||p.y<0||p.y>592))){aim=null;return}
-  aim=round.calculate(command(Math.atan2(to.y-from.y,to.x-from.x),d));
+  if(!drag.pull){aim=tapAim(p);return}
+  aim=round.calculate(command(Math.atan2(drag.start.y-p.y,drag.start.x-p.x),delta*4.55));
 }
 scene.addEventListener('pointerdown',e=>{
   if(!canAim()||drag||e.button!==0||!e.isPrimary)return;
@@ -290,10 +299,14 @@ scene.addEventListener('pointerdown',e=>{
   scene.setPointerCapture(e.pointerId);aimAt(start);
 });
 function move(e){
+  if(!drag&&canAim()&&!keyAim&&progress.help&&e.pointerType==='mouse'&&!e.buttons){
+    aim=tapAim(pos(e));return;
+  }
   if(!drag||drag.id!==e.pointerId||!canAim())return;
   drag.lastX=e.clientX;drag.lastY=e.clientY;aimAt(pos(e));
 }
 scene.addEventListener('pointermove',move);
+scene.addEventListener('pointerleave',()=>{if(!drag&&!keyAim)aim=null});
 scene.addEventListener('pointerup',e=>{
   if(!drag||e.pointerId!==drag.id)return;
   move(e);const shot=aim;dropAim();if(shot)fire(shot);
@@ -303,7 +316,7 @@ for(const type of ['pointercancel','lostpointercapture'])scene.addEventListener(
 });
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||sheet.open)return;
-  if(e.code==='Escape'){back();return}
+  if(e.code==='Escape'){e.preventDefault();if(!e.repeat)back();return}
   if(view!=='game')return;
   if(e.code==='KeyR'&&!film){setup(round.level);return}
   if(e.code==='KeyZ'){rewind();return}
