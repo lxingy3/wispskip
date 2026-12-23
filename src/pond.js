@@ -11,7 +11,7 @@ const corners = [[1,1],[1,-1],[-1,1],[-1,-1]];
 
 // A whole turn lasts one beat. Both players lose speed, even on short skips.
 export const eased = t => t * (1.76 - .76*t);
-const clock = f => (1.76 - Math.sqrt(Math.max(0,1.76**2-3.04*clamp(f,0,1)))) / 1.52;
+const clock = f => clamp((1.76 - Math.sqrt(Math.max(0,1.76**2-3.04*clamp(f,0,1)))) / 1.52,0,1);
 
 export function legalPoint(p, rocks = []) {
   const dx = p.x - clamp(p.x, CORNER, W-CORNER);
@@ -21,13 +21,14 @@ export function legalPoint(p, rocks = []) {
 }
 
 // Clip a ray against the four straight portions, the four arcs and the stones.
-// The normal always points towards open water. A grazing ray needs no impulse.
+// The normal always points towards open water. A tangent clears a stone
+// but needs a small deflection when the bank curves back into its path.
 function nextBank(p, d, rocks, limit) {
-  let best = limit, normal = null;
-  function accept(t, n) {
-    if (t >= -EPS && t < best && dot(n,d) < -EPS) {
+  let best = limit, normal = null, curved = false;
+  function accept(t, n, arc=false) {
+    if (t >= -EPS && t < best && dot(n,d) < (arc ? EPS : 0)) {
       best = Math.max(0,t);
-      normal = n;
+      normal = n; curved = arc;
     }
   }
   if (Math.abs(d.x)>EPS) {
@@ -44,9 +45,12 @@ function nextBank(p, d, rocks, limit) {
     const c = {x:sx>0?W-CORNER:CORNER, y:sy>0?H-CORNER:CORNER};
     const v=minus(p,c), h=dot(v,d), r=CORNER-R;
     const disc=h*h-dot(v,v)+r*r;
-    if (disc<0) continue;
-    const t=-h+Math.sqrt(disc), a=along(v,d,t);
-    if (sx*a.x>=-EPS && sy*a.y>=-EPS) accept(t,{x:-a.x/r,y:-a.y/r});
+    if (disc < -2*r*EPS) continue;
+    const t=-h+Math.sqrt(Math.max(0,disc)), a=along(v,d,t);
+    if (sx*a.x>=-EPS && sy*a.y>=-EPS) {
+      if((Math.abs(a.x)<EPS && sx*d.x<0)||(Math.abs(a.y)<EPS && sy*d.y<0))continue;
+      accept(t,{x:-a.x/r,y:-a.y/r},true);
+    }
   }
   for (const c of rocks) {
     const v=minus(p,c), h=dot(v,d), r=c.r+R;
@@ -55,7 +59,7 @@ function nextBank(p, d, rocks, limit) {
     const t=-h-Math.sqrt(disc), a=along(v,d,t);
     accept(t,{x:a.x/r,y:a.y/r});
   }
-  return {distance:best,normal};
+  return {distance:best,normal,curved};
 }
 
 // Rounding the command before tracing makes the replay portable.
@@ -73,12 +77,16 @@ export function trace(p, [tenths, range], rocks=[]) {
   let d={x:Math.cos(a),y:Math.sin(a)}, length=0;
   const segments=[];
   for(let bounce=0; bounce<48 && range-length>EPS; bounce++){
-    const {distance,normal}=nextBank(p,d,rocks,range-length);
+    const {distance,normal,curved}=nextBank(p,d,rocks,range-length);
     const end=along(p,d,distance);
+    if(!legalPoint(end,rocks))break;
     if (distance>EPS) segments.push({p,d,end,offset:length,len:distance,bank:!!normal});
     length+=distance;
     if (!normal) break;
-    d=along(d,normal,-2*dot(normal,d));
+    const incident=dot(normal,d);
+    // Give near-tangents enough inward speed to escape a chain of
+    // microscopic contacts. Preserve the range and renormalize below.
+    d=along(d,normal,(curved?Math.max(.14,-incident):-incident)-incident);
     const norm=Math.hypot(d.x,d.y);
     d={x:d.x/norm,y:d.y/norm};
     // Keep a shot fired from a wall on the wet side of the next contact.

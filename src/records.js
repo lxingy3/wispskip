@@ -44,7 +44,8 @@ export function decode(hash){
   if(!level)return null;
   const cmds=parts[2].match(/.{6}/g).map(token=>[parseInt(token.slice(0,3),36),parseInt(token.slice(3),36)]);
   if(cmds.some(([a,p])=>a>=3600||p<1||p>MAX_RANGE))return null;
-  const result=replay(level,cmds);
+  let result;
+  try{result=replay(level,cmds)}catch{return null}
   if(!won(level,result.state)||result.shots.length!==cmds.length)return null;
   return {level,cmds};
 }
