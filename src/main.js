@@ -57,7 +57,11 @@ function showPanel(mode,title,body){
   panel.querySelector('button')?.focus({preventScroll:true});
   sheet.scrollTop=0;
 }
+function leaveSharedLink(){
+  if(location.hash.startsWith('#r1/'))history.replaceState(null,'',location.pathname+location.search);
+}
 function homescreen(){
+  leaveSharedLink();
   dropAim();round=film=archive=active=lastFinish=null;
   hidePanel();view='home';game.hidden=true;home.hidden=false;$('#play').focus({preventScroll:true});
 }
@@ -94,7 +98,8 @@ function pause(){
     (film?btn('exitFilm','Exit replay'):pair(btn('restart','Restart'),btn('watch','Show route')))+
     pair(btn('ponds','Ponds'),btn('settings','Settings'))+btn('home','Main menu'));
 }
-function setup(l){
+function setup(l,fromLink=false){
+  if(!fromLink)leaveSharedLink();
   dropAim();active=null;film=null;archive=null;lastFinish=null;
   round=new Round(l);game.hidden=false;home.hidden=true;
   hidePanel();lake.resize();message('',0);
@@ -114,8 +119,8 @@ function instruction(){
     if(l.seals.length&&l.seals.every(s=>touch(aim.path,s,sealReach)<=1))return 'Echo ready on the next shot';
     if(n)return n+(n===1?' lotus':' lotuses')+' in reach  ·  '+launch;
     if(!keyAim&&!drag&&!l.seals.length)return 'Click to skip  ·  Drag back for more power';
-    if(keyAim||drag)
-    return keyAim?'← → Turn    ↑ ↓ Power    Space to launch':'Pull farther for power  ·  Return to start to cancel';
+    if(keyAim)return '← → Turn    ↑ ↓ Power    Space to launch';
+    if(drag)return 'Pull farther for power  ·  Return to start to cancel';
   }
   const missing=l.flowers.some((f,i)=>f.moon&&!(state.lit&(1<<i)));
   if(missing){
@@ -123,6 +128,7 @@ function instruction(){
     if(seals.every(s=>touch(state.path,s,sealReach)<=1)){
       return active?'Your echo is waking the moonlight':'Reach blue after your echo lights '+(seals.length===1?'the moon':'both moons');
     }
+    if(state.steps>=3&&!active&&!aim)return 'Need a hint?  Pause and choose Show route';
     return seals.length===1?'Cross the crescent to set up your echo':'Cross both crescents in one shot to set up your echo';
   }
   if(l===gardens[0]&&!state.steps)return 'Drag back and release, or tap beyond the flowers';
@@ -357,7 +363,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function loadLink(){
   const x=decode(location.hash);
-  if(x){setup(x.level);watch(x.cmds,false,true)}
+  if(x){setup(x.level,true);watch(x.cmds,false,true)}
 }
 function frame(ms){
   requestAnimationFrame(frame);
